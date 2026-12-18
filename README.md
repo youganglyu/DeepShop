@@ -304,3 +304,19 @@ This project is licensed under the MIT License.
 - Community contributions and feedback
 
 **Note**: This benchmark is designed for research purposes. Please ensure compliance with e-commerce platforms' terms of service when using web agents for evaluation.
+
+## Citation
+
+If you use DeepShop in your research, please cite [our paper](https://arxiv.org/abs/2506.02839).
+
+```bibtex
+@inproceedings{lyu2027deepshop,
+  title     = {{DeepShop}: A Benchmark for Deep Research Shopping Agents},
+  author    = {Lyu, Yougang and Zhang, Xiaoyu and Yan, Lingyong and
+               de Rijke, Maarten and Ren, Zhaochun and Chen, Xiuying},
+  booktitle = {European Conference on Information Retrieval ({ECIR})},
+  year      = {2027},
+  publisher = {Springer},
+  url       = {https://arxiv.org/abs/2506.02839}
+}
+```
