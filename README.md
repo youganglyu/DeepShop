@@ -56,31 +56,19 @@ DeepShop/
 ├── data/                           # Dataset files
 │   ├── deepshop_evol_600_subquery.jsonl    # Subquery breakdown data
 │   ├── deepshop_evol_600.jsonl             # Main evolved dataset
-│   ├── deepshop_example.jsonl              # Example queries
-│   ├── deepshop_filter_150.jsonl           # Filtered dataset
+│   ├── deepshop_filter_150.jsonl           # 150 evaluation tasks
 │   └── shopping_seed.jsonl                 # Seed queries
-├── results/                        # Evaluation results and examples
-│   └── example/                    # Sample evaluation results
-│       ├── taskAmazon--100/        # Individual task results
-│       ├── taskAmazon--104/
-│       └── ...                     # More task directories
 ├── scripts/                        # Execution scripts
-│   ├── run_data_evolution.sh       # Data evolution pipeline
-│   └── run_evaluation.sh           # Evaluation pipeline
+│   └── run_data_evolution.sh       # Data evolution pipeline
 ├── src/                           # Source code
 │   ├── data_process/              # Data processing modules
 │   │   ├── break_subquery.py      # Subquery decomposition
 │   │   ├── complex_evolution.py   # Complexity evolution
 │   │   ├── diverse_evolution.py   # Diversity evolution
-│   │   ├── filter_data.py         # Data filtering
 │   │   ├── openai_access.py       # OpenAI API integration
 │   │   └── query_evolution.py     # Main evolution pipeline
-│   └── evaluation/                # Evaluation modules
-│       ├── evaluation_common.py   # ECIR evaluator for saved trajectories
-│       ├── auto_eval_attribute.py # Attribute evaluation
-│       ├── auto_eval_filter.py    # Filter evaluation
-│       ├── auto_eval_sort.py      # Sorting evaluation
-│       └── strict_rule_eval_overall.py  # Overall evaluation
+│   └── evaluation/
+│       └── evaluation_common.py   # Evaluate saved trajectories by task ID
 ├── requirements.txt               # Python dependencies
 └── README.md                     # This file
 ```
@@ -101,8 +89,6 @@ DeepShop/
    cd DeepShop
    ```
 
-   To check the 10 example trajectories offline, run `python3 src/evaluation/evaluation_common.py --dry-run` with Python 3.11. This check requires only the standard library and no API key.
-
 2. **Install dependencies**:
 
    ```bash
@@ -120,34 +106,30 @@ DeepShop/
 
 ## Quick Start
 
-### 1. Run Data Evolution Pipeline
+### 1. Prepare your agent trajectories
 
-Generate diverse and complex shopping queries:
+`src/evaluation/evaluation_common.py` is the only evaluation entry point. It reads saved agent trajectories for all 150 tasks in `data/deepshop_filter_150.jsonl` by default. You can supply another task file with `--dataset`.
 
-```bash
-sh ./scripts/run_data_evolution.sh
-```
+Choose a run name such as `my-run`. For each task, save the agent's messages and screenshots under `results/my-run/task<ID>/`, replacing `<ID>` with the exact dataset ID. For instance, the directory for `Amazon--31` is `results/my-run/taskAmazon--31/`.
 
-This will execute:
+- `interact_messages.json` must contain a nonempty JSON array of messages with a `content` field. The evaluator looks for `Action: ANSWER; [answer text]` in the last message.
+- Answered tasks require at least one numbered screenshot, such as `screenshot1.png`. The evaluator uses the last 15 screenshots by default.
 
-- Query evolution across domains
-- Subquery decomposition
-- Data filtering and processing
+### 2. Validate and evaluate
 
-### 2. Run Evaluation Pipeline
-
-Evaluate agent performance on the generated queries:
+Check the dataset and trajectories offline with the Python standard library. This command makes no API calls and writes no results.
 
 ```bash
-sh ./scripts/run_evaluation.sh
+python3 src/evaluation/evaluation_common.py --run-name my-run --dry-run
 ```
 
-This will execute:
+After configuring your API key, run the evaluation.
 
-- Attribute-based evaluation
-- Filter-based evaluation
-- Sorting preference evaluation
-- Overall success rate calculation
+```bash
+python3 src/evaluation/evaluation_common.py --run-name my-run
+```
+
+Use `--results-dir` to specify a different parent directory for your runs. See [Results](#results) for the output files.
 
 ## Data Format
 
@@ -205,6 +187,8 @@ Enhancements are applied iteratively in five rounds, with one dimension randomly
 
 ### Execution
 
+Query evolution is optional. The script regenerates `data/deepshop_evol_600.jsonl` and `data/deepshop_evol_600_subquery.jsonl`. The 150 evaluation tasks are distributed separately in `data/deepshop_filter_150.jsonl`.
+
 ```bash
 sh ./scripts/run_data_evolution.sh
 ```
@@ -225,15 +209,7 @@ Using GPT-4o, each agent's result is automatically assessed against these subque
 
 ### Stage 2: Holistic Task Success Evaluation
 
-The system checks whether all applicable subcomponents are satisfied. A query is marked as successful only if the agent correctly fulfills all explicitly stated requirements; omitted components are treated as automatically satisfied.
-
-### Execution
-
-```bash
-sh ./scripts/run_evaluation.sh
-```
-
-**Note**: We have provided examples in the `results/example/` folder to make it easier to run the evaluation.
+The evaluator joins attribute, filter, and sort results by task ID. Each dimension must contain exactly one record for every task in the dataset. A task succeeds only when all applicable requirements pass. A missing final answer counts as a failure for each applicable requirement. A missing trajectory stops evaluation.
 
 ## Evaluation Metrics
 
@@ -256,21 +232,12 @@ sh ./scripts/run_evaluation.sh
 
 ## Results
 
-The evaluation results are stored in the `results/` directory, organized by task ID. Each task directory contains:
+The evaluator writes four JSON files under `results/evaluations/<run-name>/` by default.
 
-- `agent.log`: Detailed execution log
-- `interact_messages.json`: Agent interaction messages
-- `screenshot*.png`: Screenshots of agent actions
-- Evaluation metrics and scores
+- `attribute.json`, `filter.json`, and `sort.json` contain per-task verdicts and success rates over applicable tasks.
+- `overall.json` contains the combined verdict for each task and the success rate over the full dataset.
 
-### Example Results
-
-Sample results are available in `results/example/` showing:
-
-- Task execution flow
-- Screenshot sequences
-- Evaluation outputs
-- Performance metrics
+The evaluator preserves existing result files. To score the same trajectories again, specify a new directory with `--output-dir`.
 
 ## API Configuration
 

@@ -1,7 +1,6 @@
-"""Evaluate saved traces and join new results by task ID.
+"""Evaluate saved trajectories and join results by task ID.
 
-Dry runs and aggregation use only the standard library. Historical position-based
-.npy outputs are never read or written by these entry points.
+Dry runs and aggregation use only the Python standard library.
 """
 import argparse
 import base64
@@ -35,9 +34,11 @@ You should elaborate on how you arrived at your final evaluation and then provid
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="Evaluate saved trajectories by task ID; no agent execution.")
-    p.add_argument("--dataset", type=Path, default=ROOT / "data/deepshop_example.jsonl")
-    p.add_argument("--run-name", "--test_name", dest="run_name", default="example")
+    p = argparse.ArgumentParser(description="Evaluate saved trajectories and join results by task ID.")
+    p.add_argument("--dataset", type=Path, default=ROOT / "data/deepshop_filter_150.jsonl",
+                   help="Task JSONL file (default: data/deepshop_filter_150.jsonl)")
+    p.add_argument("--run-name", "--test_name", dest="run_name", required=True,
+                   help="Name of the trajectory directory under --results-dir")
     p.add_argument("--results-dir", "--process_dir", dest="results_dir", type=Path,
                    default=ROOT / "results", help="Contains <run-name>/task<ID>/ traces")
     p.add_argument("--output-dir", type=Path,
