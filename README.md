@@ -96,13 +96,13 @@ DeepShop/
    ```
 
 3. **Configure API credentials**:
-   Create a `.env` file in the project root with your OpenAI API configuration:
+   Copy the template if you do not already have a local `.env` file.
 
    ```bash
-   # .env file
-   OPENAI_API_KEY=your_api_key_here
-   OPENAI_BASE_URL=your_base_url_here  # Optional, for custom endpoints
+   cp -n .env.example .env
    ```
+
+   Set `OPENAI_API_KEY` in `.env`. Uncomment and set `OPENAI_BASE_URL` only if you use a custom endpoint. Git ignores your local `.env` file.
 
 ## Quick Start
 
